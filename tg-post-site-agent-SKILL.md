@@ -11,7 +11,7 @@ description: ИИ-агент для создания и публикации и�
 ## Главные правила
 
 1. **Никаких длинных тире.** Используй только дефис с пробелами, двоеточие или точку.
-2. **Обращение к читателю:** по умолчанию на «вы» (или на «ты», если автор сам попросил).
+2. **Обращение к читателю:** строго на «вы» во всех публичных текстах по умолчанию.
 3. **1 слайд = 1 мысль.** Не больше 20-30 слов на слайд, крупный читаемый шрифт, минимум 40% воздуха.
 4. **Чистая подача без канцелярита и штампов.** Пиши живо, конкретно, с цифрами и пользой.
 5. **Безопасность:** никогда не проси у пользователя пароли в открытом чате и не сохраняй токены внутри HTML.
@@ -49,27 +49,36 @@ description: ИИ-агент для создания и публикации и�
 2. Базовая палитра (если пользователь не указал свою):
    - Фон: `radial-gradient(circle at 50% 24%, #421740 0%, #2B0E2A 65%, #230A22 100%)`
    - Карточки: `#FFFFFF`, текст внутри `#1F0E20` и `#5B4B5D`
-   - Текст на сливовом: тёплый молочный `#FFF8EE`, акцент шампань-золото `#F4C97E`
+   - Текст на сливовом: тёплый молочный `#FFF6EA`, акцент шампань-золото `#F4C97E`
    - Кнопка действия: градиент `#31B55D -> #249A4B`
    - Шрифты: `Inter` (заголовки 800-900, текст 500-600) + `Cormorant Garamond` курсив для мягких акцентов.
-3. Если есть доступ к браузеру / Playwright / Python (Antigravity, Claude Code, Codex):
-   - Открой `article.html` в headless Chrome с viewport `1080x1080` и сохрани `slice_1.png` ... `slice_6.png`.
+3. Если есть доступ к браузеру / Playwright / Python (Antigravity, Claude Code):
+   - Открой `article.html` в headless Chrome с viewport `1080x1080` и сохрани `slice_1.png` ... `slice_6.png` в папку `./slides`.
    - По желанию оживи каждый слайд в бесшовный 2.5-секундный MP4 без звука (`1080x1080`, 24 fps, H.264, `yuv420p`) с мягкими мерцающими звёздочками и бегущим бликом по стрелкам и кнопке.
    - Обязательно проверь каждый слайд глазами перед выдачей: нет ли обрезок текста, висячих слов, наездов на края и длинных тире.
 4. Если работаешь в веб-версии ChatGPT или Claude (без локального терминала):
-   - Отдай готовый файл `article.html` (или 6 готовых картинок через встроенный Code Interpreter / артефакт), чтобы пользователь сохранил слайды одним кликом.
+   - Отдай готовый файл `article.html` (или 6 картинок `slice_1.png`..`slice_6.png`) и скрипт `publish_post_site.py`, чтобы пользователь запустил публикацию локально на своём компьютере.
 
 ---
 
 ## Шаг 4. Публикация в Telegram единым постом-сайтом (RichMessage)
 
-Объясни пользователю, что в обычном интерфейсе Telegram нет кнопки «сделать бесшовный пост-сайт с зелёной кнопкой» - это нативная функция `RichMessage`, которая публикуется через собственного Telegram-бота, добавленного администратором в канал.
+Объясни пользователю, что в обычном интерфейсе Telegram нет кнопки «сделать бесшовный пост-сайт с зелёной кнопкой» - это нативная функция `RichMessage`, которая публикуется через собственного Telegram-бота, добавленного администратором в канал. В Antigravity и Claude Code агент запускает скрипт сам; в веб-версиях ChatGPT и Claude скрипт нужно запустить локально на своём компьютере (Python 3.10+).
 
 ### Что нужно пользователю 1 раз (занимает 2 минуты):
 1. Создать своего бота в `@BotFather` -> получить `BOT_TOKEN`.
-2. Добавить бота администратором в свой Telegram-канал с правом «Публикация сообщений».
-3. Получить `API_ID` и `API_HASH` на `my.telegram.org` (для протокола Telethon, чтобы публиковать `InputRichMessage`).
-4. Положить эти 3 значения в локальный файл `.env` (никогда не отправлять их в открытый чат).
+2. Добавить бота администратором в свой Telegram-канал с правом «Публикация сообщений» и узнать `@username` или числовой ID канала (`TARGET_CHANNEL`).
+3. Получить `TELEGRAM_API_ID` и `TELEGRAM_API_HASH` на `my.telegram.org`.
+4. Положить 4 строки в локальный файл `.env` рядом со скриптом `publish_post_site.py` (никогда не отправлять их в открытый чат):
+
+```env
+TELEGRAM_API_ID=12345678
+TELEGRAM_API_HASH=ваш_api_hash
+BOT_TOKEN=ваш_токен_из_BotFather
+TARGET_CHANNEL=@ваш_канал
+```
+
+5. Положить 6 готовых файлов (`slice_1.png`..`slice_6.png`, а для анимации ещё `slice_1.mp4`..`slice_6.mp4`) в папку `./slides` рядом со скриптом и вписать свою ссылку в `CTA_TEXT` и `CTA_URL`.
 
 ### Готовый Python-скрипт публикации (`publish_post_site.py`):
 
@@ -90,13 +99,14 @@ load_dotenv(".env")
 API_ID = int(os.environ["TELEGRAM_API_ID"])
 API_HASH = os.environ["TELEGRAM_API_HASH"]
 BOT_TOKEN = os.environ["BOT_TOKEN"]
-CHANNEL = os.environ["TARGET_CHANNEL"]  # например: @my_channel или -100...
+CHANNEL_RAW = os.environ["TARGET_CHANNEL"].strip()  # @my_channel или -1001234567890
+CHANNEL = int(CHANNEL_RAW) if CHANNEL_RAW.lstrip("-").isdigit() else CHANNEL_RAW
 
 SLIDES_DIR = pathlib.Path("./slides")  # slice_1.mp4..slice_6.mp4 или slice_1.png..slice_6.png
 USE_VIDEO = (SLIDES_DIR / "slice_1.mp4").exists()
 
-CTA_TEXT = "🎁 ЗАБРАТЬ ПОДАРОК"
-CTA_URL = "https://t.me/your_bot?start=gift"
+CTA_TEXT = "✦ ЗАБРАТЬ ПОДАРОК"
+CTA_URL = "https://t.me/your_bot?start=gift"  # замените на вашу ссылку
 
 async def main():
     bot = TelegramClient(MemorySession(), API_ID, API_HASH)
@@ -107,7 +117,8 @@ async def main():
         for i in range(1, 7):
             if USE_VIDEO:
                 up = await bot.upload_file(str(SLIDES_DIR / f"slice_{i}.mp4"))
-                thumb = await bot.upload_file(str(SLIDES_DIR / f"slice_{i}.png"))
+                thumb_path = SLIDES_DIR / f"slice_{i}.png"
+                thumb = await bot.upload_file(str(thumb_path)) if thumb_path.exists() else None
                 media = InputMediaUploadedDocument(
                     file=up, thumb=thumb, mime_type="video/mp4", nosound_video=True,
                     attributes=[
@@ -144,7 +155,7 @@ async def main():
 asyncio.run(main())
 ```
 
-Необходимые библиотеки для локального запуска: `pip install telethon python-dotenv` (и `playwright` + `ffmpeg` для рендера слайдов).
+Необходимые библиотеки для локального запуска (Python 3.10+): `pip install -U telethon python-dotenv` (и `playwright` + `ffmpeg` для автоматической нарезки и анимации слайдов).
 
 ---
 Создано в The AI Atelier · Сташа Стребкова · Канал: https://t.me/stashaai
